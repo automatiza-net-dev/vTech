@@ -55,6 +55,7 @@ export default function Details({ billId, setVisible }: any) {
 
   const [documentsToIssue, setDocumentsToIssue] = useState<string[]>([]);
   const [competencePeriod, setCompetencePeriod] = useState<"current" | "previous">("current");
+  const [nfseDescription, setNfseDescription] = useState<string>("");
   const [nfeErrorsVisible, setNfeErrorsVisible] = useState<any>(false);
   const [reload, setReload] = useState<any>(false);
 
@@ -151,6 +152,25 @@ export default function Details({ billId, setVisible }: any) {
     },
   });
 
+  // Descrição dos serviços: só é editável quando a NFS-e sai em uma única nota (nacional/agrupada)
+  const nfseDescriptionQuery = useQuery({
+    queryKey: ["fiscalDocuments", "nfseDescription", data?.id, openModal],
+    queryFn: () =>
+      fiscalDocumentService.getNfseDescription({
+        billId: data?.id,
+      }),
+    enabled: !!data?.id && hasServices && openModal,
+  });
+
+  const nfseDescriptionEditable = !!nfseDescriptionQuery.data?.editable;
+
+  // Ao abrir o modal, a descrição começa preenchida com o texto padrão da unidade
+  useEffect(() => {
+    if (openModal && nfseDescriptionQuery.data) {
+      setNfseDescription(nfseDescriptionQuery.data.defaultDescription ?? "");
+    }
+  }, [openModal, nfseDescriptionQuery.data]);
+
   const getIssuedNfseQuery = useQuery({
     queryKey: ["fiscalDocuments", "nfse", data?.id],
     queryFn: () =>
@@ -194,6 +214,10 @@ export default function Details({ billId, setVisible }: any) {
         billId: data?.id,
         unitFiscalDocumentId: selected,
         competenceDate,
+        description:
+          nfseDescriptionEditable && nfseDescription.trim()
+            ? nfseDescription.trim()
+            : undefined,
       });
     },
     onSuccess: () => {
@@ -945,6 +969,57 @@ export default function Details({ billId, setVisible }: any) {
               <Radio value="current">Mês Atual</Radio>
               <Radio value="previous">Mês Passado</Radio>
             </Radio.Group>
+          </div>
+        )}
+
+        {hasServices && nfseDescriptionEditable && (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "0.5rem",
+              marginTop: "1.5rem",
+            }}
+          >
+            <Typography.Text strong>Descrição dos serviços</Typography.Text>
+            <Input.TextArea
+              value={nfseDescription}
+              onChange={(e) => setNfseDescription(e.target.value)}
+              autoSize={{ minRows: 3, maxRows: 8 }}
+              maxLength={2000}
+              showCount
+              placeholder="Texto que sairá no campo de descrição dos serviços da nota fiscal"
+            />
+            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+              <Button
+                type="button"
+                text="Preencher conforme os itens"
+                onClick={() => {
+                  const itemsText =
+                    nfseDescriptionQuery.data?.itemsDescription ?? "";
+
+                  if (!itemsText) {
+                    createToast({
+                      status: "warning",
+                      message: "Não há itens de serviço pendentes de emissão",
+                    });
+                    return;
+                  }
+
+                  setNfseDescription(itemsText.slice(0, 2000));
+                }}
+              />
+              <Button
+                type="button"
+                text="Escrever com IA"
+                onClick={() =>
+                  createToast({
+                    status: "warning",
+                    message: "Função em desenvolvimento",
+                  })
+                }
+              />
+            </div>
           </div>
         )}
 
