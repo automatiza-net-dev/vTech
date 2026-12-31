@@ -17,6 +17,27 @@ const authorizeNfse = async (data) => {
   return await api.post("/fiscal-documents/business-unit/authorize-nfse", data);
 };
 
+// Texto sugerido para a "Descrição dos serviços" da NFS-e (padrão da unidade e lista de itens)
+const getNfseDescription = async ({ billId }) => {
+  const { data } = await api.get(
+    "/fiscal-documents/business-unit/nfse-description",
+    {
+      params: {
+        billId,
+      },
+    }
+  );
+
+  return data as {
+    editable: boolean;
+    national: boolean;
+    grouped: boolean;
+    defaultDescription: string;
+    itemsDescription: string;
+    itemsCount: number;
+  };
+};
+
 const getIssuedNfse = async ({ bill }) => {
   const { data } = await api.get(
     "/fiscal-documents/business-unit/issued-nfse",
@@ -72,6 +93,7 @@ const disableIssuedNfe = async ({ data }) => {
 export const fiscalDocumentService = {
   getAllUnitFiscalDocuments,
   authorizeNfse,
+  getNfseDescription,
   getIssuedNfse,
   updateIssuedNfse,
   cancelIssuedNfse,
